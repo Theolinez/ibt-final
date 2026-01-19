@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="https://cdn.ethers.io/lib/ethers-5.2.umd.min.js"></script>
+    <script src="https://unpkg.com/@mysten/sui.js/dist/index.global.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IBT Cross-Chain Bridge</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        header p {
+            font-size: 1.1rem;
+            opacity: 0.95;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            gap: 30px;
+            margin-bottom: 40px;
+            align-items: center;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .card h2 {
+            font-size: 1.3rem;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .separator {
+            font-size: 2rem;
+            color: white;
+            text-align: center;
+        }
+
+        .account-info {
+            background: #f9f9f9;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+        }
+
+        .account-info p {
+            font-size: 0.85rem;
+            color: #666;
+            margin-bottom: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .account-address {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #333;
+            font-family: 'Courier New', monospace;
+        }
+
+        .balance-info {
+            background: #f9f9f9;
+            padding: 12px;
+            border-radius: 6px;
+            border-left: 4px solid #667eea;
+            margin-bottom: 15px;
+        }
+
+        .balance-info p {
+            font-size: 0.85rem;
+            color: #666;
+            margin-bottom: 4px;
+        }
+
+        .balance {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 10px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: #f5f5f5;
+            color: #333;
+            border: 1px solid #ddd;
+        }
+
+        .btn-secondary:hover {
+            background: #e5e5e5;
+        }
+
+        .bridge-section {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .bridge-section h2 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #333;
+            font-size: 1.5rem;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 0.95rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .chain-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        select {
+            flex: 1;
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 1rem;
+            background: white;
+            color: #333;
+            cursor: pointer;
+        }
+
+        select:hover,
+        select:focus {
+            border-color: #667eea;
+            outline: none;
+        }
+
+        .chain-account {
+            padding: 10px 12px;
+            background: #f0f0f0;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            color: #666;
+            display: flex;
+            align-items: center;
+        }
+
+        .swap-button {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            font-size: 1.5rem;
+            cursor: pointer;
+            margin: 20px auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .swap-button:hover {
+            background: #667eea;
+            color: white;
+            transform: rotate(180deg);
+        }
+
+        .amount-input-section {
+            margin: 25px 0;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+
+        .input-group input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 1rem;
+        }
+
+        .input-group input:hover,
+        .input-group input:focus {
+            border-color: #667eea;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .input-group input:disabled {
+            background: #f5f5f5;
+            cursor: not-allowed;
+        }
+
+        .token-symbol {
+            padding: 12px 15px;
+            background: #f9f9f9;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-weight: 600;
+            color: #667eea;
+            align-self: center;
+        }
+
+        .max-button {
+            padding: 6px 12px;
+            background: #f0f0f0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 600;
+            color: #667eea;
+            font-size: 0.85rem;
+            transition: all 0.3s ease;
+        }
+
+        .max-button:hover:not(:disabled) {
+            background: #667eea;
+            color: white;
+        }
+
+        .max-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .status-message {
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            font-weight: 500;
+            display: none;
+        }
+
+        .status-message.show {
+            display: block;
+        }
+
+        .status-success {
+            background: #e8f5e9;
+            color: #388e3c;
+            border-left: 4px solid #388e3c;
+        }
+
+        .status-error {
+            background: #ffebee;
+            color: #c62828;
+            border-left: 4px solid #c62828;
+        }
+
+        .status-loading {
+            background: #e3f2fd;
+            color: #1976d2;
+            border-left: 4px solid #1976d2;
+        }
+
+        .bridge-details {
+            margin-top: 30px;
+            padding-top: 30px;
+            border-top: 1px solid #eee;
+        }
+
+        .bridge-details h3 {
+            font-size: 1.1rem;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .details-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .detail-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            background: #f9f9f9;
+            border-radius: 6px;
+        }
+
+        .detail-item .label {
+            font-weight: 600;
+            color: #666;
+        }
+
+        .detail-item .value {
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .bridge-info {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 6px;
+            border-left: 4px solid #667eea;
+        }
+
+        .bridge-info h4 {
+            margin: 0 0 10px 0;
+            font-size: 0.95rem;
+            color: #333;
+        }
+
+        .bridge-info ol {
+            margin: 0;
+            padding-left: 20px;
+        }
+
+        .bridge-info li {
+            margin-bottom: 8px;
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .connection-message {
+            background: white;
+            border-radius: 12px;
+            padding: 40px;
+            text-align: center;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .connection-message p {
+            font-size: 1.1rem;
+            margin: 10px 0;
+            color: #666;
+        }
+
+        .connection-message p:first-child {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+            margin-right: 6px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            .separator {
+                transform: rotate(90deg);
+                margin: 20px 0;
+            }
+
+            header h1 {
+                font-size: 2rem;
+            }
+
+            .card,
+            .bridge-section {
+                padding: 20px;
+            }
+
+            .details-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .chain-row {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🌉 IBT Cross-Chain Bridge</h1>
+            <p>Transfer tokens between Ethereum and Sui</p>
+        </header>
+
+        <div class="main-content">
+            <!-- Ethereum Wallet Section -->
+            <div class="card">
+                <h2>Ethereum Wallet</h2>
+                <div id="ethWalletContent">
+                    <button class="btn-primary" onclick="connectEthWallet()">
+                        Connect MetaMask
+                    </button>
+                </div>
+            </div>
+
+            <!-- Separator -->
+            <div class="separator">↔</div>
+
+            <!-- Sui Wallet Section -->
+            <div class="card">
+                <h2>Sui Wallet</h2>
+                <div id="suiWalletContent">
+                    <button class="btn-primary" onclick="connectSuiWallet()">
+                        Connect Sui Wallet
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bridge Interface -->
+        <div id="bridgeContainer">
+            <div class="bridge-section">
+                <h2>Bridge Tokens</h2>
+
+                <!-- Status Message -->
+                <div id="statusMessage" class="status-message"></div>
+
+                <!-- From Chain -->
+                <div class="form-group">
+                    <label>From</label>
+                    <div class="chain-row">
+                        <select id="sourceChain" onchange="updateChainDisplay()">
+                            <option value="ethereum">🔷 Ethereum</option>
+                            <option value="sui">🔷 Sui</option>
+                        </select>
+                        <div class="chain-account" id="sourceAccount">Not connected</div>
+                    </div>
+                    <div class="account-info">
+                        <p>Available:</p>
+                        <p class="balance"><strong id="sourceBalance">0</strong> IBT</p>
+                    </div>
+                </div>
+
+                <!-- Swap Button -->
+                <div style="display: flex; justify-content: center;">
+                    <button class="swap-button" onclick="swapChains()" title="Swap chains">⇅</button>
+                </div>
+
+                <!-- To Chain -->
+                <div class="form-group">
+                    <label>To</label>
+                    <div class="chain-row">
+                        <div id="destChainDisplay" style="flex: 1; padding: 10px 12px; background: #f9f9f9; border-radius: 6px; display: flex; align-items: center;">
+                            🔷 Sui
+                        </div>
+                        <div class="chain-account" id="destAccount">Not connected</div>
+                    </div>
+                    <div class="account-info">
+                        <p>You will receive:</p>
+                        <p class="balance"><strong id="receiveAmount">0</strong> IBT</p>
+                    </div>
+                </div>
+
+                <!-- Amount Input -->
+                <div class="amount-input-section">
+                    <label>Amount to Bridge</label>
+                    <div class="input-group">
+                        <input 
+                            type="number" 
+                            id="bridgeAmount" 
+                            placeholder="Enter amount"
+                            min="0"
+                            step="0.01"
+                            oninput="updateReceiveAmount()"
+                        />
+                        <span class="token-symbol">IBT</span>
+                    </div>
+                    <button class="max-button" onclick="setMaxAmount()">MAX</button>
+                </div>
+
+                <!-- Bridge Button -->
+                <button 
+                    class="btn-primary" 
+                    id="bridgeButton"
+                    onclick="executeBridge()"
+                    disabled
+                >
+                    Bridge
+                </button>
+
+                <!-- Bridge Details -->
+                <div class="bridge-details">
+                    <h3>Bridge Details</h3>
+                    <div class="details-grid">
+                        <div class="detail-item">
+                            <span class="label">Source:</span>
+                            <span class="value" id="detailSource">ETHEREUM</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="label">Destination:</span>
+                            <span class="value" id="detailDest">SUI</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="label">Token:</span>
+                            <span class="value">IBT</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="label">Fee:</span>
+                            <span class="value">None (local)</span>
+                        </div>
+                    </div>
+
+                    <div class="bridge-info">
+                        <h4>How it works:</h4>
+                        <ol>
+                            <li>Tokens are <strong>burned</strong> on the source chain</li>
+                            <li>An equivalent amount is <strong>minted</strong> on the destination chain</li>
+                            <li>Only the contract deployer can mint/burn tokens</li>
+                            <li>Transfers are instantaneous on local networks</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State management
+        let state = {
+            ethAccount: null,
+            suiAccount: null,
+            sourceChain: 'ethereum',
+            ibtBalance: "0",
+            bridgeInProgress: false
+        };
+
+        // Ethereum Wallet Connection
+       async function connectEthWallet() {
+    if (!window.ethereum) return alert("Please install MetaMask");
+    
+    try {
+        const provider = new ethers.providers.Web3Provider(window.ethereum);
+        const accounts = await provider.send("eth_requestAccounts", []);
+        state.ethAccount = accounts[0];
+        
+        // Fetch real balance from the blockchain
+        const contract = new ethers.Contract(ETH_IBT_ADDRESS, ETH_IBT_ABI, provider);
+        const balance = await contract.balanceOf(state.ethAccount);
+        state.ibtBalance = ethers.utils.formatEther(balance);
+        
+        updateEthereumDisplay();
+        checkBridgeReady();
+        showNotification('Connected to Ethereum', 'success');
+    } catch (err) {
+        showNotification('MetaMask connection failed', 'error');
+    }
+}
+
+        function disconnectEthWallet() {
+            state.ethAccount = null;
+            updateEthereumDisplay();
+            checkBridgeReady();
+            showNotification('Disconnected from Ethereum', 'info');
+        }
+
+       function updateEthereumDisplay() {
+    const container = document.getElementById('ethWalletContent');
+    if (state.ethAccount) {
+        container.innerHTML = `
+            <div class="account-info">
+                <p>Connected:</p>
+                <div class="account-address">${state.ethAccount.slice(0,6)}...${state.ethAccount.slice(-4)}</div>
+            </div>
+            <div class="balance-info">
+                <p>IBT Balance:</p>
+                <p class="balance">${state.ibtBalance} IBT</p>
+            </div>
+            <button class="btn-secondary" onclick="location.reload()">Disconnect</button>`;
+    } else {
+        container.innerHTML = `<button class="btn-primary" onclick="connectEthWallet()">Connect MetaMask</button>`;
+    }
+    updateChainDisplay();
+}
+
+       function connectSuiWallet() {
+    const address = prompt('Enter your local Sui address:', '0x...');
+    if (address) {
+        state.suiAccount = address;
+        updateSuiDisplay();
+        checkBridgeReady();
+        showNotification('Connected to Sui', 'success');
+    }
+}
+
+        function disconnectSuiWallet() {
+            state.suiAccount = null;
+            updateSuiDisplay();
+            checkBridgeReady();
+            showNotification('Disconnected from Sui', 'info');
+        }
+
+        function updateSuiDisplay() {
+    const container = document.getElementById('suiWalletContent');
+    if (state.suiAccount) {
+        container.innerHTML = `
+            <div class="account-info">
+                <p>Connected:</p>
+                <div class="account-address">${state.suiAccount.slice(0,6)}...${state.suiAccount.slice(-4)}</div>
+            </div>
+            <button class="btn-secondary" onclick="location.reload()">Disconnect</button>`;
+    }
+    updateChainDisplay();
+}
+        // Chain Display Updates
+       function updateChainDisplay() {
+    const sourceChain = document.getElementById('sourceChain').value;
+    document.getElementById('sourceAccount').textContent = 
+        (sourceChain === 'ethereum' ? state.ethAccount : state.suiAccount) || 'Not connected';
+    document.getElementById('destAccount').textContent = 
+        (sourceChain === 'ethereum' ? state.suiAccount : state.ethAccount) || 'Not connected';
+    
+    document.getElementById('bridgeContainer').style.display = 
+        (state.ethAccount && state.suiAccount) ? 'block' : 'none';
+}
+
+        // Swap Chains
+        function swapChains() {
+            const currentChain = document.getElementById('sourceChain').value;
+            const newChain = currentChain === 'ethereum' ? 'sui' : 'ethereum';
+            document.getElementById('sourceChain').value = newChain;
+            updateChainDisplay();
+        }
+
+        // Amount Management
+        function setMaxAmount() {
+            document.getElementById('bridgeAmount').value = state.ibtBalance;
+            updateReceiveAmount();
+        }
+
+        function updateReceiveAmount() {
+            const amount = document.getElementById('bridgeAmount').value;
+            document.getElementById('receiveAmount').textContent = amount || '0';
+            checkBridgeReady();
+        }
+
+        // Bridge Readiness Check
+        function checkBridgeReady() {
+    const amount = parseFloat(document.getElementById('bridgeAmount').value || 0);
+    const button = document.getElementById('bridgeButton');
+    button.disabled = !(state.ethAccount && state.suiAccount && amount > 0 && amount <= parseFloat(state.ibtBalance));
+}
+
+        // Execute Bridge
+        async function executeBridge() {
+    const amountStr = document.getElementById('bridgeAmount').value;
+    const amountWei = ethers.utils.parseEther(amountStr);
+    
+    state.bridgeInProgress = true;
+    document.getElementById('bridgeButton').disabled = true;
+    showNotification('Initiating Burn on Ethereum...', 'loading');
+
+    try {
+        const provider = new ethers.providers.Web3Provider(window.ethereum);
+        const signer = provider.getSigner();
+        const contract = new ethers.Contract(ETH_IBT_ADDRESS, ETH_IBT_ABI, signer);
+
+        // This transaction burns tokens on ETH and alerts the Relayer
+        const tx = await contract.bridgeToSui(amountWei, state.suiAccount);
+        await tx.wait();
+
+        showNotification('Burn successful! Relayer is minting on Sui...', 'success');
+        
+        // Refresh balance after bridge
+        const balance = await contract.balanceOf(state.ethAccount);
+        state.ibtBalance = ethers.utils.formatEther(balance);
+        document.getElementById('sourceBalance').textContent = state.ibtBalance;
+        
+    } catch (error) {
+        showNotification('Bridge failed: ' + error.message, 'error');
+    } finally {
+        state.bridgeInProgress = false;
+        checkBridgeReady();
+    }
+}
+
+        // Notifications
+       function showNotification(message, type) {
+    const statusEl = document.getElementById('statusMessage');
+    statusEl.textContent = message;
+    statusEl.className = `status-message show status-${type}`;
+    if (type !== 'loading') setTimeout(() => statusEl.classList.remove('show'), 5000);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('sourceBalance').textContent = state.ibtBalance;
+});
+
+    </script>
+</body>
+</html>
